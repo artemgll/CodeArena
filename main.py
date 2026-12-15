@@ -1,5 +1,6 @@
 """CodeArena. Из этой папки запустите python main.py."""
-from contextlib import asynccontextmanager, closing
+from contextlib import asynccontextmanager, closing, nullcontext
+import os
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -16,7 +17,9 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 import judge
 
 ROOT = Path(__file__).resolve().parent
-slots = BoundedSemaphore(2)
+render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+# На бесплатном Render две проверки по 256 МБ могут занять всю память сервиса.
+slots = BoundedSemaphore(1 if render_host else 2)
 
 
 @asynccontextmanager
@@ -27,14 +30,20 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         db.execute("PRAGMA query_only = ON")
         db.row_factory = sqlite3.Row
         app.state.db = db
-        with TemporaryDirectory() as folder:
+        # На Render интерпретатор уже подготовлен во время сборки.
+        prepared = render_host and (judge.BUILD_DIR / "python.cwasm").is_file()
+        with (nullcontext(judge.BUILD_DIR) if prepared else TemporaryDirectory()) as folder:
             app.state.runtime = Path(folder)
-            judge.prepare(app.state.runtime)
+            if not prepared:
+                judge.prepare(app.state.runtime)
             yield
 
 
 app = FastAPI(title="CodeArena", lifespan=lifespan)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
+allowed_hosts = ["localhost", "127.0.0.1", "testserver"]
+if render_host:
+    allowed_hosts.append(render_host)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
 
 
 @app.get("/api/tasks")
