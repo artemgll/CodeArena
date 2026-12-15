@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fcfbf8">
+  <title>CodeArena</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+<div id="codearena" data-mode="demo">
+  <header class="arena-nav">
+    <div class="arena-brand"><span aria-hidden="true">⌁</span>CodeArena</div>
+    <nav class="arena-tabs" aria-label="Разделы CodeArena">
+      <button type="button" aria-controls="arena-tasks" aria-pressed="true">Задачи</button>
+      <button type="button" aria-controls="arena-history" aria-pressed="false">История</button>
+    </nav>
+  </header>
+  <main class="arena-wrap">
+    <section class="arena-tab" id="arena-tasks" aria-label="Задача">
+      <div class="arena-context"><b>Задача № 1</b></div>
+      <div class="arena-work">
+        <article>
+          <h1>Сумма двух чисел</h1>
+          <p class="arena-lead">Даны два целых числа. Найдите их сумму.</p>
+          <dl class="arena-spec">
+            <div><dt>Ввод</dt><dd>Два целых числа через пробел.</dd></div>
+            <div><dt>Вывод</dt><dd>Одно число — их сумма.</dd></div>
+          </dl>
+          <h2 class="arena-example-title">Пример</h2>
+          <div class="arena-example">
+            <div><span>Ввод</span><code>3 4</code></div>
+            <div><span>Вывод</span><code>7</code></div>
+          </div>
+        </article>
+        <section class="arena-editor" aria-label="Редактор Python">
+          <div class="arena-editor-head"><span>solution.py</span><span>Python</span></div>
+          <div class="arena-editor-body">
+            <pre class="arena-lines" aria-hidden="true">1</pre>
+            <textarea id="solution" aria-label="Код решения на Python" spellcheck="false"
+              autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+          </div>
+          <div class="arena-action">
+            <span class="arena-status" role="status">Демонстрационный режим</span>
+            <button type="button" class="arena-submit">Отправить</button>
+          </div>
+        </section>
+      </div>
+    </section>
+    <section class="arena-tab" id="arena-history" aria-label="История отправок" hidden>
+      <h1>История отправок</h1>
+      <p class="arena-empty">Здесь появятся твои отправки.</p>
+      <table hidden>
+        <thead><tr><th scope="col">Задача</th><th scope="col">Результат</th><th scope="col">Тесты</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+</div>
+</body>
+</html>
