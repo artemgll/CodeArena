@@ -14,3 +14,4 @@ import s7t1
 # print(f"Открой http://127.0.0.1:{server.server_port}/")
 
 print(s7t1._shorten(6, 36))
+print("Привет")
