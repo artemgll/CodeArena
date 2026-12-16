@@ -1,4 +1,5 @@
 """Подготовка интерпретатора и сравнение вывода с ответами из каталога."""
+
 import hashlib
 import json
 import platform
@@ -27,7 +28,9 @@ def prepare(directory: Path) -> None:
     if directory == BUILD_DIR and sys.platform == "linux":
         # Сборка и запуск могут происходить на процессорах с разными расширениями.
         config.target = f"{platform.machine()}-unknown-linux-gnu"
-    module = wasmtime.Module.from_file(wasmtime.Engine(config), str(directory / "python.wasm"))
+    module = wasmtime.Module.from_file(
+        wasmtime.Engine(config), str(directory / "python.wasm")
+    )
     (directory / "python.cwasm").write_bytes(module.serialize())
 
 
@@ -38,7 +41,10 @@ def check_one(directory: Path, code: str, data: str, answer: str) -> dict:
         try:
             worker = subprocess.run(
                 [sys.executable, "-I", ROOT / "runner.py", directory, input_file],
-                input=code.encode("utf-8"), capture_output=True, check=True, timeout=2,
+                input=code.encode("utf-8"),
+                capture_output=True,
+                check=True,
+                timeout=2,
             )
         except subprocess.TimeoutExpired:
             return {"result": "tle", "output": "Превышен лимит времени 2 с"}
@@ -52,14 +58,20 @@ def check_one(directory: Path, code: str, data: str, answer: str) -> dict:
     return result
 
 
+# submit = False - пользователь проверяет только открытые тесты
 def check(directory: Path, code: str, tests: list[tuple], submit: bool) -> dict:
     public = []
     passed = 0
     verdict = "ok"
     first_error = None
     for number, data, answer, hidden in tests:
-        if hidden and (not submit or first_error):
-            break
+        if submit:
+            if hidden and first_error:
+                break
+        else:
+            if hidden:
+                break
+
         result = check_one(directory, code, data, answer)
         if not hidden:
             public.append(result)
@@ -70,9 +82,13 @@ def check(directory: Path, code: str, tests: list[tuple], submit: bool) -> dict:
             first_error = number
         if result["result"] == "tle":
             break
-    return {"result": verdict, "examples": public, "passed": passed,
-            "total": len(tests) if submit else sum(not t[3] for t in tests),
-            "failed": first_error}
+    return {
+        "result": verdict,
+        "examples": public,
+        "passed": passed,
+        "total": len(tests) if submit else sum(not t[3] for t in tests),
+        "failed": first_error,
+    }
 
 
 if __name__ == "__main__":
