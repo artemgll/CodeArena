@@ -1,4 +1,4 @@
-// Данные одного сеанса вкладки. Даты считаем по календарю браузера.
+// Даты считаем по календарю браузера. Черновики и закладки храним во вкладке.
 const dayKey = date => [date.getFullYear(), pad(date.getMonth()+1), pad(date.getDate())].join('-')
 function pad(n) { return String(n).padStart(2, '0') }
 function offsetDay(n, date = new Date()) {
@@ -19,10 +19,37 @@ function readSession() {
   try { return JSON.parse(sessionStorage.getItem(key)) }
   catch { return null }
 }
-const state = readSession() || {history:[], stars:[], drafts:{}, font:15}
+const state = {stars:[], drafts:{}, font:15, ...readSession(), history:[]}
+let historyUnavailable = false
+function historyLabel() {
+  if (historyUnavailable) return 'История загружена не полностью'
+  return 'Все отправки на сервере'
+}
+async function loadHistory() {
+  // В интерфейсе id — номер задачи, в таблице submissions — номер отправки.
+  // CURRENT_TIMESTAMP в SQLite хранит время в UTC.
+  state.history = []
+  try {
+    const response = await fetch('/api/submissions', {cache:'no-store'})
+    if (!response.ok) throw new Error('HTTP ' + response.status)
+    const rows = await response.json()
+    state.history = rows.filter(row => getTask(row.task_id)).map(row => ({
+      ...row,
+      submissionId: row.id,
+      id: row.task_id,
+      at: Date.parse(row.created_at.replace(' ', 'T') + 'Z')
+    }))
+    historyUnavailable = false
+  } catch (error) {
+    historyUnavailable = true
+    console.warn('Не удалось загрузить историю отправок', error)
+  }
+}
 function save() {
   try {
-    sessionStorage.setItem(key,JSON.stringify(state))
+    // Не дублируем исходный код всех решений из базы в хранилище вкладки.
+    const {stars, drafts, font} = state
+    sessionStorage.setItem(key,JSON.stringify({stars, drafts, font}))
     saved=true
   } catch { saved=false }
   return saved
@@ -50,7 +77,7 @@ function taskStatus(id) {
 }
 function dailyTask() {
   const days = (Date.parse(dayKey(new Date())) - Date.parse('2026-12-15')) / 86400000
-  return getTask([8,23,13,25,27][Math.abs(days)%5])
+  return tasks[Math.abs(days) % tasks.length]
 }
 let stats = summary()
 save()

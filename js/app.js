@@ -11,7 +11,7 @@ function header() {
         <svg width="20" height="23" viewBox="0 0 20 24" aria-hidden="true"><path fill="#486bff" d="M9 0c2 5-3 8-4 11-.8-.6-1.6-2-1.6-3.4C-3 16 2 23 10 23c8.9 0 12.4-10 6.4-16.7.2 2-.7 3.4-1.3 3.7C15.4 6 12.9 2.1 9 0Z"/><path fill="#a9d4ff" d="M10 22c-5 0-5.4-5.5-2-9.1.1 1.5.8 2.3 1.3 2.6 1.1-1 1.8-2.6 1.6-4.1 4.6 5 3.7 10.6-.9 10.6Z"/></svg>
         ${stats.streak} ${plural(stats.streak,'день','дня','дней')}
       </a>
-      <div class="guest" title="Прогресс хранится в этой вкладке"><img class="avatar" src="assets/avatar.svg" alt=""><span>Гость</span></div>
+      <div class="guest" title="История общая для всех пользователей сервера"><img class="avatar" src="assets/avatar.svg" alt=""><span>Гость</span></div>
     </div>
   </div>`
   applyTheme()
@@ -35,7 +35,7 @@ function renderPage() {
   else renderCatalog()
   window.scrollTo(0,wasSolving && !current && route==='tasks'?catalogScroll:0)
   main.focus({preventScroll:true})
-  if(!saved) toast('Хранилище браузера недоступно. Изменения видны до обновления страницы.')
+  if(!saved) toast('Хранилище браузера недоступно. Черновики и закладки видны до обновления страницы.')
 }
 function go(hash) {
   if(location.hash==='#'+hash) renderPage()

@@ -10,7 +10,7 @@ function progressCard() {
     return `<div><i class="dot l${i}"></i>${label}<span><b>${n}</b> / ${group.length}</span></div>`
   }).join('')
   return `<section class="panel side progress">
-    <div class="between"><h3>Мой прогресс</h3>${route==='stats'?
+    <div class="between"><h3>Общий прогресс</h3>${route==='stats'?
       iconButton('upRight','solved','Открыть решённые задачи'):
       `<a class="corner" href="#stats" aria-label="Открыть статистику">${icon('upRight',19)}</a>`}</div>
     <div class="progress-row">
@@ -63,7 +63,7 @@ function renderStats() {
     ['Успешность',records.length?(100*accepted/records.length).toLocaleString('ru-RU',{maximumFractionDigits:1})+'%':'—'],
     ['Серия дней',stats.streak]
   ]
-  main.innerHTML = `<div class="between page-title"><h1>Статистика</h1><span class="hint">Текущий сеанс</span></div>
+  main.innerHTML = `<div class="between page-title"><h1>Статистика</h1><span class="hint">${historyLabel()}</span></div>
     <div class="columns"><div class="stack">
       <section class="panel metrics">${metrics.map(([k,v])=>`<div>${k}<strong>${v}</strong></div>`).join('')}</section>
       <section class="panel chart">
@@ -114,11 +114,13 @@ const initialHistory = () => ({q:'', result:'', date:'', page:1})
 let historyFilters = initialHistory()
 function renderHistory() {
   if(!state.history.length) {
-    main.innerHTML = '<div class="page-title"><h1>Мои отправки</h1></div><div class="panel empty"><h3>Отправок пока нет</h3><p>Откройте задачу и отправьте решение на проверку.</p><a href="#tasks" class="light" style="margin-top:18px">К задачам</a></div>'
+    main.innerHTML = historyUnavailable
+      ? '<div class="page-title"><h1>Отправки</h1></div><div class="panel empty"><h3>История недоступна</h3><p>Проверьте соединение с сервером и обновите страницу.</p></div>'
+      : '<div class="page-title"><h1>Отправки</h1></div><div class="panel empty"><h3>Отправок пока нет</h3><p>Откройте задачу и отправьте решение на проверку.</p><a href="#tasks" class="light" style="margin-top:18px">К задачам</a></div>'
     return
   }
   const f = historyFilters
-  main.innerHTML = `<div class="between page-title"><h1>Мои отправки</h1><span class="hint">Текущий сеанс</span></div>
+  main.innerHTML = `<div class="between page-title"><h1>Отправки</h1><span class="hint">${historyLabel()}</span></div>
     <div class="toolbar journal">
       ${searchBox(f.q,'Название или номер задачи')}
       ${dropdown('result','Вердикт',[['','Все вердикты'], ...Object.entries(verdicts)],f.result)}

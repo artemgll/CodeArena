@@ -135,7 +135,7 @@ dialog p{font-size:14px;line-height:1.6;color:var(--secondary)}
   .filename span{font-size:10px;padding:3px 5px}
   .tools .control,.tools .icon-btn{width:30px;padding:0}
   .tools .control .i-down{display:none}
-  .actions{display:grid;grid-template-columns:1fr 1fr}
+  .actions{display:grid;grid-template-columns:1fr}
   .session-note{grid-column:1/-1;justify-self:center;margin:0}
   .tests{padding:9px 12px 12px}
   .cases{gap:5px;font-size:12px}

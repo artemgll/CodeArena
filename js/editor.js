@@ -21,9 +21,9 @@ function statement(t) {
   return `<div class="between task-title"><h1>${t.title}</h1>${starButton(t.id)}</div>
     <div class="meta">${difficulty(t.level)}<span class="bullet"></span>${t.topic}</div>
     <div class="limits"><span>${icon('timer',15)} 2 секунды</span><span>${icon('memory',16)} 256 МБ</span></div>
-    ${t.description.split('\n').map(s=>`<p>${s}</p>`).join('')}
-    <h3>Формат ввода</h3><p>${t.input}</p>
-    <h3>Формат вывода</h3><p>${t.output}</p>
+    ${t.description.split('\n').map(s=>`<p>${escapeText(s)}</p>`).join('')}
+    ${t.input ? `<h3>Формат ввода</h3><p>${escapeText(t.input)}</p>` : ''}
+    ${t.output ? `<h3>Формат вывода</h3><p>${escapeText(t.output)}</p>` : ''}
     <h3>Примеры</h3>
     ${t.examples.map(([input,output],i)=>`<div class="samples">${exampleBlock('Ввод', input,i,0)}${exampleBlock('Вывод', output,i,1)}</div>`).join('')}
     <button class="light mobile-only" data-action="tab" data-tab="editor">К решению ${icon('arrow')}</button>`
@@ -31,12 +31,15 @@ function statement(t) {
 function taskAttempts() {
   const records=state.history.map((r,i)=>({...r,i})).filter(r=>r.id===current.id)
   $('#attempts').innerHTML = `<h3>${current.title}</h3>`+(records.length?
-    `<p class="hint">Текущий сеанс · Python 3.13</p>`+records.map(r=>`<button class="attempt" data-action="record" data-index="${r.i}">
+    `<p class="hint">${historyLabel()} · Python 3.13</p>`+records.map(r=>`<button class="attempt" data-action="record" data-index="${r.i}">
       <span>${dateText(r.at)}, ${timeText(r.at)}</span><span class="result ${r.result}">${verdicts[r.result]}</span>${icon('next',16)}
     </button>`).join(''):empty('Пока нет отправок','После отправки здесь появится результат проверки.'))
 }
 function renderEditor() {
   const t=current
+  const index=tasks.indexOf(t)
+  const previous=tasks[(index+tasks.length-1)%tasks.length]
+  const next=tasks[(index+1)%tasks.length]
   selectedExample=0
   panel='statement'
   preview=null
@@ -44,8 +47,8 @@ function renderEditor() {
     <div class="between task-bar">
       <div><a class="link" href="#tasks">${icon('back',17)}Все задачи</a><span>/</span>Задача №${pad(t.id)}</div>
       <div class="stepper">
-        <a class="icon-btn" href="#task/${t.id===1?tasks.length:t.id-1}" title="Предыдущая задача" aria-label="Предыдущая задача">${icon('prev',17)}</a>
-        <a class="icon-btn" href="#task/${t.id%tasks.length+1}" title="Следующая задача" aria-label="Следующая задача">${icon('next',17)}</a>
+        <a class="icon-btn" href="#task/${previous.id}" title="Предыдущая задача" aria-label="Предыдущая задача">${icon('prev',17)}</a>
+        <a class="icon-btn" href="#task/${next.id}" title="Следующая задача" aria-label="Следующая задача">${icon('next',17)}</a>
       </div>
     </div>
     <div class="desk" data-tab="statement">
@@ -76,8 +79,7 @@ function renderEditor() {
           <div id="test-body" aria-live="polite"></div>
         </div>
         <div class="actions">
-          <span class="session-note" title="Отправить — проверить все тесты и сохранить результат в истории">${icon('info',16)}До закрытия вкладки</span>
-          <button class="light" data-action="run" title="Проверить примеры (Ctrl / ⌘ + Enter)">${icon('play',16)} Проверить</button>
+          <span class="session-note" title="Код и результат будут видны всем, у кого есть доступ к серверу">${icon('info',16)}Общая история</span>
           <button class="primary" data-action="submit" title="Проверить все тесты и сохранить в истории">${icon('send',17)} Отправить</button>
         </div>
       </section>
@@ -93,7 +95,6 @@ function renderEditor() {
     extraKeys:{
       Tab: editor=>editor.somethingSelected()?editor.indentSelection('add'):editor.execCommand('insertSoftTab'),
       'Shift-Tab':editor=>editor.indentSelection('subtract'),
-      'Cmd-Enter':()=>runSolution(false),'Ctrl-Enter':()=>runSolution(false),
       Esc:()=>$('.tool-group button').focus()
     }
   })
@@ -170,7 +171,7 @@ function renderExamples() {
     'Ошибка на скрытом тесте №'+preview.failed : 'Открытые примеры'
 }
 
-async function runSolution(submit) {
+async function submitSolution() {
   if(pending) return
   const code=cm.getValue()
   const id=current.id
@@ -179,18 +180,18 @@ async function runSolution(submit) {
     cm.focus()
     return
   }
-  if(code.length>65536) return toast('Сократите решение до 65 536 символов')
+  if([...code].length>65000) return toast('Сократите решение до 65 000 символов')
   const job = new AbortController()
   const timeout = setTimeout(()=>job.abort(),25000)
   pending=job
   preview=null
   for(const b of $$('.actions button')) b.disabled=true
   $('.test-head .hint').textContent = ''
-  $('#test-body').innerHTML = `<div class="checking"><i></i>${submit?'Проверяем решение…':'Запускаем примеры…'}</div>`
+  $('#test-body').innerHTML = '<div class="checking"><i></i>Проверяем решение…</div>'
   try {
     const response=await fetch(`/api/tasks/${id}/check`, {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({code, submit}), signal:job.signal
+      body:JSON.stringify({code}), signal:job.signal
     })
     const result=await response.json()
     if(!response.ok) {
@@ -201,22 +202,17 @@ async function runSolution(submit) {
       preview=result
       selectedExample=Math.max(0,result.examples.findIndex(test=>test.result!=='ok'))
     }
-    if(submit) {
-      state.history.unshift({at:Date.now(),id,code,...result})
-      save()
-      stats=summary()
-      header()
-      if(current) taskAttempts()
-      else if(route==='tasks') renderCatalog()
-      else if(route==='history') renderHistory()
-      else renderStats()
-      if(preview===result && !modal.open) showRecord(0)
-      else toast(getTask(id).title+' · '+verdicts[result.result])
-    }
+    state.history.unshift({at:Date.now(),id,code,...result})
+    stats=summary()
+    header()
+    if(current) taskAttempts()
+    else if(route==='tasks') renderCatalog()
+    else if(route==='history') renderHistory()
+    else renderStats()
+    if(preview===result && !modal.open) showRecord(0)
+    else toast(getTask(id).title+' · '+verdicts[result.result])
   } catch (error) {
-    if(pending===job || submit) {
-      toast(error.name==='AbortError'?'Сервер не ответил вовремя. Повторите проверку.':'Проверка недоступна. Проверьте подключение к серверу.')
-    }
+    toast(error.name==='AbortError'?'Сервер не ответил вовремя. Повторите проверку.':'Проверка недоступна. Проверьте подключение к серверу.')
   } finally {
     clearTimeout(timeout)
     if(pending===job) {
@@ -249,7 +245,7 @@ function showRecord(index) {
       </div>
       ${wrong?`<div class="example-data"><div>Ввод<pre>${escapeText(t.examples[failed-1][0])}</pre></div><div>Ожидается<pre>${escapeText(t.examples[failed-1][1])}</pre></div><div class="${r.result==='re'?'traceback':''}">${r.result==='re'?'Ошибка':'Ваш вывод'}<pre>${escapeText(wrong.output||'Нет вывода')}</pre></div></div>`:''}
       <details><summary>Код отправки</summary><pre>${escapeText(r.code)}</pre><button class="link" data-action="reuse" data-index="${index}">Открыть код в редакторе</button></details>
-      <p class="disclaimer">${icon('info',17)}${saved?'История сохраняется до закрытия вкладки.':'Хранилище недоступно. Запись видна до перезагрузки страницы.'}</p>
+      <p class="disclaimer">${icon('info',17)}Код и результат сохранены в общей истории сервера.</p>
       <div class="dialog-actions">
         ${current?`<a class="light" href="#history">Все отправки</a><button class="primary" data-action="close">К решению</button>`:`<a class="primary" href="#task/${r.id}">Открыть задачу ${icon('arrow')}</a>`}
       </div>
@@ -284,8 +280,7 @@ function editorAction(data) {
   switch(data.action) {
     case 'tab':selectPanel(data.tab);break
     case 'test':selectedExample=+data.index;renderExamples();break
-    case 'run':runSolution(false);break
-    case 'submit':runSolution(true);break
+    case 'submit':submitSolution();break
     case 'record':showRecord(+data.index);break
     case 'expand':toggleEditorSize();break
     case 'copy-example':copyText(current.examples[data.row][data.side]);break

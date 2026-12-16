@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from judge import check, check_one, prepare
+from my_judge import check, check_one, prepare
 
 
 class JudgeTests(unittest.TestCase):
@@ -21,8 +21,9 @@ class JudgeTests(unittest.TestCase):
     def test_examples_and_hidden(self) -> None:
         cases = [(1, "2 3", "5", 0), (2, "1 4", "5", 0), (3, "7 3", "10", 1)]
         code = "print(5)"
-        self.assertEqual(check(self.root, code, cases, False)["result"], "ok")
-        submitted = check(self.root, code, cases, True)
+        submitted = check(self.root, code, cases)
+        self.assertEqual(submitted["passed"], 2)
+        self.assertEqual(submitted["total"], 3)
         self.assertEqual(submitted["result"], "wa")
         self.assertEqual(submitted["failed"], 3)
         self.assertEqual(len(submitted["examples"]), 2)

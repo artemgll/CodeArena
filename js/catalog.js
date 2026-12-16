@@ -69,7 +69,7 @@ function renderRows() {
   })
   $('#results').innerHTML = list.length?`<div class="panel table"><div class="task-row thead">
     <span>Статус</span>${order('id','№')}<span>Задача</span>${order('level','Сложность')}
-    <span title="Доля принятых решений среди ваших отправок по задаче в этой вкладке">${order('rate','Успешность')}</span></div>
+    <span title="Доля принятых решений среди всех отправок по задаче">${order('rate','Успешность')}</span></div>
     ${rows.join('')}</div>${paging(f.page,list.length,size)}`:
     `<div class="panel">${empty(f.starred?'Нет подходящих закладок':'Задач не найдено','Попробуйте изменить запрос или фильтры.','reset-catalog')}</div>`
 }
