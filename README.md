@@ -51,4 +51,4 @@ print(len(set(numbers)))
 
 ## Использование ИИ
 
-Мы использовали ИИ при создании фронтенда (HTML, CSS, JavaScript и иллюстрация) и написании `runner.py`.s
+Мы использовали ИИ при создании фронтенда (HTML, CSS, JavaScript и иллюстрация) и написании `runner.py` и `test_judge.py`.
